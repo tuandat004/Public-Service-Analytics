@@ -1,0 +1,95 @@
+/* dax_measures.txt — Public Service Analytics Power BI
+   Copy từng measure vào tab Modeling > New Measure trong Power BI Desktop
+   ========================================================================= */
+
+-- ═══════════════════════════════════════════════════════════════
+-- 1. KPI CƠ BẢN
+-- ═══════════════════════════════════════════════════════════════
+
+Tong Ho So =
+    COUNTROWS(HoSo)
+
+So Dung Han =
+    CALCULATE(
+        COUNTROWS(HoSo),
+        HoSo[TrangThai] = "Đúng hạn"
+    )
+
+Ty Le Dung Han % =
+    DIVIDE(
+        [So Dung Han],
+        [Tong Ho So],
+        0
+    )
+
+So Tre Han =
+    CALCULATE(
+        COUNTROWS(HoSo),
+        HoSo[TrangThai] = "Trễ hạn"
+    )
+
+Ty Le Tre Han % =
+    DIVIDE(
+        [So Tre Han],
+        [Tong Ho So],
+        0
+    )
+
+Thoi Gian Xu Ly TB =
+    AVERAGE(HoSo[ThoiGianXuLy])
+
+-- ═══════════════════════════════════════════════════════════════
+-- 2. TIME INTELLIGENCE
+-- ═══════════════════════════════════════════════════════════════
+
+Ho So Nam Truoc =
+    CALCULATE(
+        [Tong Ho So],
+        SAMEPERIODLASTYEAR(DimDate[Date])
+    )
+
+Tang Truong YoY % =
+    DIVIDE(
+        [Tong Ho So] - [Ho So Nam Truoc],
+        [Ho So Nam Truoc],
+        BLANK()
+    )
+
+Ho So Luy Ke Trong Nam =
+    CALCULATE(
+        [Tong Ho So],
+        DATESYTD(DimDate[Date])
+    )
+
+-- ═══════════════════════════════════════════════════════════════
+-- 3. RANKING (dùng trong visual Top N)
+-- ═══════════════════════════════════════════════════════════════
+
+Rank Ty Le Dung Han =
+    RANKX(
+        ALLSELECTED(HoSo[DonVi]),
+        [Ty Le Dung Han %],
+        ,
+        DESC,
+        DENSE
+    )
+
+-- ═══════════════════════════════════════════════════════════════
+-- 4. CONDITIONAL KPI (Traffic Light)
+-- ═══════════════════════════════════════════════════════════════
+
+KPI Color =
+    SWITCH(
+        TRUE(),
+        [Ty Le Dung Han %] >= 0.95, "Green",
+        [Ty Le Dung Han %] >= 0.85, "Yellow",
+        "Red"
+    )
+
+KPI Icon =
+    SWITCH(
+        TRUE(),
+        [Ty Le Dung Han %] >= 0.95, "✅",
+        [Ty Le Dung Han %] >= 0.85, "⚠️",
+        "❌"
+    )
